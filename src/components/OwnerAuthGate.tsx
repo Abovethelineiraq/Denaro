@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { Lock } from 'lucide-react';
 import type { Language, OwnerStatusResponse } from '../shared/types';
+import {
+  claimStaticOwnerPassword,
+  isNonBackendResponse,
+  loginStaticOwnerPassword,
+} from '../shared/staticFallback';
 import { getCopy } from '../i18n/translations';
 
 interface OwnerAuthGateProps {
   language: Language;
   status: OwnerStatusResponse;
+  staticMode?: boolean;
   onAuthenticated: (token: string) => void;
   onBackToGuest: () => void;
 }
@@ -13,6 +19,7 @@ interface OwnerAuthGateProps {
 export const OwnerAuthGate: React.FC<OwnerAuthGateProps> = ({
   language,
   status,
+  staticMode = false,
   onAuthenticated,
   onBackToGuest,
 }) => {
@@ -46,12 +53,35 @@ export const OwnerAuthGate: React.FC<OwnerAuthGateProps> = ({
 
     setLoading(true);
     try {
+      if (staticMode) {
+        const res = isClaimMode
+          ? await claimStaticOwnerPassword(password)
+          : await loginStaticOwnerPassword(password);
+        if (!res.token) {
+          setError(res.error || 'Authentication failed.');
+          return;
+        }
+        onAuthenticated(res.token);
+        return;
+      }
+
       const endpoint = isClaimMode ? '/api/owner/claim' : '/api/owner/login';
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
       });
+      if (isNonBackendResponse(res)) {
+        const fallback = isClaimMode
+          ? await claimStaticOwnerPassword(password)
+          : await loginStaticOwnerPassword(password);
+        if (!fallback.token) {
+          setError(fallback.error || 'Authentication failed.');
+          return;
+        }
+        onAuthenticated(fallback.token);
+        return;
+      }
       const data = (await res.json()) as { token?: string; error?: string };
       if (!res.ok || !data.token) {
         setError(data.error || 'Authentication failed.');

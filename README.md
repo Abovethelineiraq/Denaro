@@ -37,3 +37,13 @@ npm run dev
 ```
 
 Open `http://localhost:3000` for Guests and `http://localhost:3000/owner` for the Owner Dashboard.
+
+## GitHub Pages Deployment
+
+A GitHub Actions workflow (`.github/workflows/deploy.yml`) is included so GitHub builds and publishes `dist/` automatically:
+
+1. Push all files (including `.github/workflows/deploy.yml` and `vite.config.ts`) to your `main` branch.
+2. Open your repository **Settings -> Pages**.
+3. Under **Build and deployment -> Source**, select **GitHub Actions** (instead of *Deploy from a branch*).
+4. Wait ~1 minute for the **Deploy Denaro to GitHub Pages** action to finish, then open your `github.io` URL.
+

@@ -33,7 +33,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
-          href="/"
+          href="./"
           onClick={(e) => {
             e.preventDefault();
             onNavigateRoute('guest');
@@ -100,7 +100,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </>
             ) : (
               <a
-                href="/"
+                href="./"
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigateRoute('guest');

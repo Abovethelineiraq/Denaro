@@ -6,6 +6,7 @@ import type { ExternalReviewsSnapshot, Language } from '../shared/types';
 interface ExternalReviewsPanelProps {
   language: Language;
   token: string;
+  staticMode?: boolean;
   snapshot: ExternalReviewsSnapshot | null;
   onSnapshotUpdated: (next: ExternalReviewsSnapshot) => void;
 }
@@ -13,6 +14,7 @@ interface ExternalReviewsPanelProps {
 export const ExternalReviewsPanel: React.FC<ExternalReviewsPanelProps> = ({
   language,
   token,
+  staticMode = false,
   snapshot,
   onSnapshotUpdated,
 }) => {
@@ -23,8 +25,16 @@ export const ExternalReviewsPanel: React.FC<ExternalReviewsPanelProps> = ({
   const [search, setSearch] = useState<string>('');
 
   const handleFetchLive = async () => {
-    setLoading(true);
     setError(null);
+    if (staticMode) {
+      setError(
+        language === 'ar'
+          ? 'سحب مراجعات Google Maps والمنصات يتطلب تشغيل السيرفر (Node.js) مع مفتاح GEMINI_API_KEY.'
+          : 'Pulling live Google Maps & web reviews requires running the Node.js backend with GEMINI_API_KEY configured.',
+      );
+      return;
+    }
+    setLoading(true);
     try {
       const res = await fetch('/api/owner/external-reviews/refresh', {
         method: 'POST',

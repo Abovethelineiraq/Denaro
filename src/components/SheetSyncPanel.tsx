@@ -1,10 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Download, RefreshCw, RotateCcw, Sheet, Trash2 } from 'lucide-react';
 import type { EvaluationSubmission, Language, SheetSyncInfo } from '../shared/types';
+import {
+  changeStaticOwnerPassword,
+  saveStaticWebhookUrl,
+  syncStaticToSheets,
+} from '../shared/staticFallback';
 
 interface SheetSyncPanelProps {
   language: Language;
   token: string;
+  staticMode?: boolean;
   sheetSync: SheetSyncInfo;
   configuredViaEnv: boolean;
   onSyncUpdated: (info: SheetSyncInfo, evaluations?: EvaluationSubmission[]) => void;
@@ -16,6 +22,7 @@ interface SheetSyncPanelProps {
 export const SheetSyncPanel: React.FC<SheetSyncPanelProps> = ({
   language,
   token,
+  staticMode = false,
   sheetSync,
   configuredViaEnv,
   onSyncUpdated,
@@ -35,18 +42,37 @@ export const SheetSyncPanel: React.FC<SheetSyncPanelProps> = ({
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
+    if (staticMode) return;
     fetch('/api/apps-script')
       .then((res) => res.json())
       .then((data: { code?: string }) => {
         if (data.code) setAppsScriptCode(data.code);
       })
       .catch(() => undefined);
-  }, []);
+  }, [staticMode]);
 
   const handleSaveWebhook = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy('save');
     setStatusMsg(null);
+    if (staticMode) {
+      const res = saveStaticWebhookUrl(webhookUrl, false);
+      if (!res.sheetSync) {
+        setStatusMsg({ type: 'err', text: res.error || 'Failed to save webhook URL.' });
+      } else {
+        onSyncUpdated(res.sheetSync);
+        setWebhookUrl('');
+        setStatusMsg({
+          type: 'ok',
+          text:
+            language === 'ar'
+              ? 'تم حفظ رابط Google Sheets بنجاح.'
+              : 'Google Sheets webhook saved.',
+        });
+      }
+      setBusy(null);
+      return;
+    }
     try {
       const res = await fetch('/api/owner/sheets-config', {
         method: 'POST',
@@ -80,6 +106,21 @@ export const SheetSyncPanel: React.FC<SheetSyncPanelProps> = ({
   const handleRestoreDefaultWebhook = async () => {
     setBusy('restore');
     setStatusMsg(null);
+    if (staticMode) {
+      const res = saveStaticWebhookUrl('', true);
+      if (res.sheetSync) {
+        onSyncUpdated(res.sheetSync);
+        setStatusMsg({
+          type: 'ok',
+          text:
+            language === 'ar'
+              ? 'تمت استعادة رابط Google Sheet الافتراضي لمطعم دينارو.'
+              : 'Restored default Denaro Google Sheets webhook URL.',
+        });
+      }
+      setBusy(null);
+      return;
+    }
     try {
       const res = await fetch('/api/owner/sheets-config', {
         method: 'POST',
@@ -112,6 +153,16 @@ export const SheetSyncPanel: React.FC<SheetSyncPanelProps> = ({
   const handleRunSync = async (action: 'ping' | 'sync_all') => {
     setBusy(action);
     setStatusMsg(null);
+    if (staticMode) {
+      const result = await syncStaticToSheets(action);
+      onSyncUpdated(result.sheetSync, result.evaluations);
+      setStatusMsg({
+        type: result.ok ? 'ok' : 'err',
+        text: result.ok ? result.message || 'Synced with Google Sheets.' : result.error || 'Sync failed.',
+      });
+      setBusy(null);
+      return;
+    }
     try {
       const res = await fetch('/api/owner/sheets-sync', {
         method: 'POST',
@@ -167,6 +218,21 @@ export const SheetSyncPanel: React.FC<SheetSyncPanelProps> = ({
     e.preventDefault();
     setPwMsg(null);
     setBusy('pw');
+    if (staticMode) {
+      const res = await changeStaticOwnerPassword(currentPassword, newPassword);
+      if (!res.ok) {
+        setPwMsg({ type: 'err', text: res.error || 'Could not update password.' });
+      } else {
+        setCurrentPassword('');
+        setNewPassword('');
+        setPwMsg({
+          type: 'ok',
+          text: language === 'ar' ? 'تم تحديث كلمة السر بنجاح.' : 'Owner password updated.',
+        });
+      }
+      setBusy(null);
+      return;
+    }
     try {
       const res = await fetch('/api/owner/change-password', {
         method: 'POST',

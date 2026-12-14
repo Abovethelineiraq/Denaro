@@ -17,6 +17,11 @@ import type {
   SortOrder,
 } from '../shared/types';
 import { getCopy } from '../i18n/translations';
+import {
+  deleteStaticEvaluation,
+  generateClientCsv,
+  resetStaticEvaluations,
+} from '../shared/staticFallback';
 import type { OwnerTab } from './TopBar';
 import { SheetSyncPanel } from './SheetSyncPanel';
 import { ExternalReviewsPanel } from './ExternalReviewsPanel';
@@ -24,6 +29,7 @@ import { ExternalReviewsPanel } from './ExternalReviewsPanel';
 interface OwnerDashboardViewProps {
   language: Language;
   token: string;
+  staticMode?: boolean;
   evaluations: EvaluationSubmission[];
   externalReviews: ExternalReviewsSnapshot | null;
   sheetSync: SheetSyncInfo;
@@ -39,6 +45,7 @@ interface OwnerDashboardViewProps {
 export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
   language,
   token,
+  staticMode = false,
   evaluations,
   externalReviews,
   sheetSync,
@@ -102,6 +109,17 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
 
   const handleDownloadExport = async (format: 'xlsx' | 'csv') => {
     setExportError(null);
+    if (staticMode) {
+      const csv = generateClientCsv(filteredEvaluations);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Denaro-Event-Night-Evaluations.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
     try {
       const qs = buildFilterQueryString();
       const res = await fetch(`/api/owner/export/${format}?${qs}`, {
@@ -125,6 +143,11 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
 
   const handleDeleteEvaluation = async (id: string) => {
     setDeletingId(id);
+    if (staticMode) {
+      onEvaluationsChange(deleteStaticEvaluation(id));
+      setDeletingId(null);
+      return;
+    }
     try {
       const res = await fetch(`/api/owner/evaluations/${encodeURIComponent(id)}`, {
         method: 'DELETE',
@@ -139,6 +162,10 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
   };
 
   const handleResetData = async (mode: 'clear_all' | 'restore_demo') => {
+    if (staticMode) {
+      onEvaluationsChange(resetStaticEvaluations(mode));
+      return;
+    }
     const res = await fetch('/api/owner/seed-reset', {
       method: 'POST',
       headers: {
@@ -451,6 +478,7 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
           <ExternalReviewsPanel
             language={language}
             token={token}
+            staticMode={staticMode}
             snapshot={externalReviews}
             onSnapshotUpdated={onExternalReviewsChange}
           />
@@ -460,6 +488,7 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
           <SheetSyncPanel
             language={language}
             token={token}
+            staticMode={staticMode}
             sheetSync={sheetSync}
             configuredViaEnv={configuredViaEnv}
             onSyncUpdated={onSyncChange}

@@ -9,6 +9,7 @@ import type {
   Language,
   RestaurantAspects,
 } from '../shared/types';
+import { isNonBackendResponse, submitStaticEvaluation } from '../shared/staticFallback';
 import { getCopy } from '../i18n/translations';
 import { StarRatingInput } from './StarRatingInput';
 
@@ -106,6 +107,31 @@ export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ langua
         }),
       });
 
+      if (isNonBackendResponse(response)) {
+        const fallback = await submitStaticEvaluation({
+          guestName,
+          language,
+          eventNight: 'Denaro Event Night',
+          dishRatings,
+          overallRating,
+          aspects: {
+            taste: aspects.taste || overallRating,
+            service: aspects.service || overallRating,
+            ambiance: aspects.ambiance || overallRating,
+            presentation: aspects.presentation || overallRating,
+          },
+          suggestion,
+          wouldRecommend,
+        });
+        if (!fallback.evaluation) {
+          setErrorMessage(fallback.error || 'Could not submit evaluation.');
+          return;
+        }
+        setSubmittedEval(fallback.evaluation);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       const data = (await response.json()) as {
         evaluation?: EvaluationSubmission;
         error?: string;
@@ -119,7 +145,27 @@ export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ langua
       setSubmittedEval(data.evaluation);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
-      setErrorMessage('Network error while submitting evaluation. Please try again.');
+      const fallback = await submitStaticEvaluation({
+        guestName,
+        language,
+        eventNight: 'Denaro Event Night',
+        dishRatings,
+        overallRating,
+        aspects: {
+          taste: aspects.taste || overallRating,
+          service: aspects.service || overallRating,
+          ambiance: aspects.ambiance || overallRating,
+          presentation: aspects.presentation || overallRating,
+        },
+        suggestion,
+        wouldRecommend,
+      });
+      if (fallback.evaluation) {
+        setSubmittedEval(fallback.evaluation);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        setErrorMessage('Network error while submitting evaluation. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }

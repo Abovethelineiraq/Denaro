@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { getCopy } from './i18n/translations';
+import {
+  getStaticEvaluations,
+  getStaticOwnerStatus,
+  isNonBackendResponse,
+} from './shared/staticFallback';
 import type {
   EvaluationSubmission,
   ExternalReviewsSnapshot,
@@ -14,13 +19,21 @@ import { OwnerAuthGate } from './components/OwnerAuthGate';
 import { OwnerDashboardView } from './components/OwnerDashboardView';
 
 function resolveInitialRoute(): ActiveRoute {
-  return window.location.pathname.startsWith('/owner') ? 'owner' : 'guest';
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const hash = window.location.hash;
+  return path.endsWith('/owner') || hash.startsWith('#/owner') ? 'owner' : 'guest';
+}
+
+function isSubpathHost(): boolean {
+  const path = window.location.pathname;
+  return path !== '/' && path !== '/owner' && path !== '/owner/';
 }
 
 export default function App() {
   const [route, setRoute] = useState<ActiveRoute>(resolveInitialRoute);
   const [language, setLanguage] = useState<Language>('en');
   const [ownerTab, setOwnerTab] = useState<OwnerTab>('overview');
+  const [staticMode, setStaticMode] = useState<boolean>(isSubpathHost);
 
   // Keep bearer token strictly in React memory (never localStorage/sessionStorage)
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
@@ -37,17 +50,25 @@ export default function App() {
   }, [language]);
 
   useEffect(() => {
-    const onPopState = () => {
+    const syncRoute = () => {
       setRoute(resolveInitialRoute());
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, []);
 
   const navigateRoute = (next: ActiveRoute) => {
-    const targetPath = next === 'owner' ? '/owner' : '/';
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+    if (staticMode || isSubpathHost()) {
+      window.location.hash = next === 'owner' ? '#/owner' : '';
+    } else {
+      const targetPath = next === 'owner' ? '/owner' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
     }
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -58,9 +79,29 @@ export default function App() {
       const activeToken = tokenOverride === undefined ? ownerToken : tokenOverride;
       setLoadingOwner(true);
       try {
+        if (staticMode) {
+          const st = getStaticOwnerStatus(activeToken);
+          setOwnerStatus(st);
+          if (st.authenticated) {
+            setEvaluations(getStaticEvaluations());
+          }
+          return;
+        }
+
         const statusRes = await fetch('/api/owner/status', {
           headers: activeToken ? { Authorization: `Bearer ${activeToken}` } : {},
         });
+
+        if (isNonBackendResponse(statusRes)) {
+          setStaticMode(true);
+          const st = getStaticOwnerStatus(activeToken);
+          setOwnerStatus(st);
+          if (st.authenticated) {
+            setEvaluations(getStaticEvaluations());
+          }
+          return;
+        }
+
         const statusData = (await statusRes.json()) as OwnerStatusResponse;
         setOwnerStatus(statusData);
 
@@ -90,11 +131,18 @@ export default function App() {
             setExternalReviews(extData.externalReviews ?? null);
           }
         }
+      } catch {
+        setStaticMode(true);
+        const st = getStaticOwnerStatus(activeToken);
+        setOwnerStatus(st);
+        if (st.authenticated) {
+          setEvaluations(getStaticEvaluations());
+        }
       } finally {
         setLoadingOwner(false);
       }
     },
-    [ownerToken],
+    [ownerToken, staticMode],
   );
 
   useEffect(() => {
@@ -145,6 +193,7 @@ export default function App() {
         <OwnerDashboardView
           language={language}
           token={ownerToken}
+          staticMode={staticMode}
           evaluations={evaluations}
           externalReviews={externalReviews}
           sheetSync={ownerStatus.sheetSync}
@@ -160,6 +209,7 @@ export default function App() {
         <OwnerAuthGate
           language={language}
           status={ownerStatus}
+          staticMode={staticMode}
           onAuthenticated={handleAuthenticated}
           onBackToGuest={() => navigateRoute('guest')}
         />
@@ -170,7 +220,7 @@ export default function App() {
           <span>{copy.footerNote}</span>
           {route === 'guest' ? (
             <a
-              href="/owner"
+              href={staticMode || isSubpathHost() ? '#/owner' : '/owner'}
               onClick={(e) => {
                 e.preventDefault();
                 navigateRoute('owner');
