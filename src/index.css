@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #faf9f6;
+    --bg-surface: #ffffff;
+    --ink-primary: #141210;
+    --ink-secondary: #574c3f;
+    --gold-accent: #b08d57;
+  }
+
+  html {
+    background-color: #faf9f6;
+    color: #141210;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+    background-color: #faf9f6;
+    color: #141210;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html[dir='rtl'] body {
+    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+.font-display {
+  font-family: 'Cormorant Garamond', 'Cairo', Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

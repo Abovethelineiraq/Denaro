@@ -1,0 +1,8 @@
+{
+  "name": "Denaro Restaurant — Event Night Food Evaluation",
+  "description": "Bilingual (EN/AR) Event Night tasting menu feedback, live Google Sheets auto-sync, Google Maps & online reviews console, Excel exports, and password-protected Owner Analytics Dashboard for Denaro Restaurant, Erbil.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
