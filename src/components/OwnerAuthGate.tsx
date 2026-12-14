@@ -80,12 +80,6 @@ export const OwnerAuthGate: React.FC<OwnerAuthGateProps> = ({
           {isClaimMode ? copy.owner.claimSubtitle : copy.owner.loginSubtitle}
         </p>
 
-        {status.configuredViaEnv && (
-          <p className="mt-3 rounded-lg border border-[#E6E0D6] bg-[#FAF9F6] px-3 py-2 text-xs text-[#574C3F]">
-            {copy.owner.envManagedNote}
-          </p>
-        )}
-
         {error && (
           <div
             role="alert"
