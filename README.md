@@ -6,6 +6,8 @@ Bilingual (English / Arabic RTL) post-dining evaluation platform built for **Den
 
 ## Features
 
+
+
 - **Guest Event Dish Evaluation (`/`, EN / العربية)**
   - Clean, distraction-free menu card interface (no stock/AI food photos) dedicated to rating the 8 curated dishes guests just tasted:
     1. Fattoush / فتوش
