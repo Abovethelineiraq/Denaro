@@ -33,6 +33,12 @@ import {
 const PORT = Number(process.env.PORT || 3000);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
+function getEnvOwnerPassword(): string | undefined {
+  const raw = process.env.OWNER_DASHBOARD_PASSWORD?.trim();
+  if (!raw || raw === 'MY_OWNER_DASHBOARD_PASSWORD') return undefined;
+  return raw;
+}
+
 const SESSION_SIGNING_KEY =
   process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
@@ -197,7 +203,7 @@ async function createApp() {
       ...validation.normalized,
       eventNight: validation.normalized.eventNight || 'Denaro Event Night',
       guestName: validation.normalized.guestName || 'Event Guest',
-      tableNumber: validation.normalized.tableNumber || 'VIP',
+      tableNumber: validation.normalized.tableNumber || '',
       suggestion: validation.normalized.suggestion || '',
       createdAt: now,
       sheetSyncStatus: 'not_configured',
@@ -213,7 +219,10 @@ async function createApp() {
     if (dbSnapshot.webhookUrl) {
       const syncResult = await postToAppsScriptWebhook(dbSnapshot.webhookUrl, {
         action: 'append_evaluation',
-        evaluation: submission,
+        evaluation: {
+          ...submission,
+          tableNumber: submission.tableNumber || '—',
+        },
       });
 
       const syncedAt = new Date().toISOString();
@@ -243,7 +252,7 @@ async function createApp() {
 
   app.get('/api/owner/status', async (req, res) => {
     const db = await readDb();
-    const envPassword = process.env.OWNER_DASHBOARD_PASSWORD?.trim();
+    const envPassword = getEnvOwnerPassword();
     const configuredViaEnv = Boolean(envPassword);
     const hasPassword = configuredViaEnv || Boolean(db.ownerPasswordHash);
     const authenticated = verifyOwnerToken(extractBearerToken(req));
@@ -263,7 +272,7 @@ async function createApp() {
       return;
     }
 
-    if (process.env.OWNER_DASHBOARD_PASSWORD?.trim()) {
+    if (getEnvOwnerPassword()) {
       res.status(409).json({
         error: 'Owner password is already configured via server environment.',
       });
@@ -294,7 +303,7 @@ async function createApp() {
       return;
     }
 
-    const envPassword = process.env.OWNER_DASHBOARD_PASSWORD?.trim();
+    const envPassword = getEnvOwnerPassword();
     const db = await readDb();
 
     let valid = false;
@@ -317,7 +326,7 @@ async function createApp() {
   });
 
   app.post('/api/owner/change-password', requireOwnerAuth, async (req, res) => {
-    if (process.env.OWNER_DASHBOARD_PASSWORD?.trim()) {
+    if (getEnvOwnerPassword()) {
       res.status(400).json({
         error: 'Password is managed by OWNER_DASHBOARD_PASSWORD in server environment.',
       });
@@ -451,7 +460,13 @@ async function createApp() {
     const payload =
       action === 'ping'
         ? { action: 'ping' }
-        : { action: 'sync_all', evaluations: db.evaluations };
+        : {
+            action: 'sync_all',
+            evaluations: db.evaluations.map((ev) => ({
+              ...ev,
+              tableNumber: ev.tableNumber || '—',
+            })),
+          };
 
     const result = await postToAppsScriptWebhook(webhookUrl, payload);
     const now = new Date().toISOString();

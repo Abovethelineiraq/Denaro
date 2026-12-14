@@ -69,6 +69,15 @@ test('validateEvaluationPayload accepts valid payload and clamps/normalizes fiel
   assert.equal(result.normalized?.guestName, 'Sara');
   assert.equal(result.normalized?.dishRatings.fattoush?.rating, 5);
   assert.equal((result.normalized?.dishRatings as Record<string, unknown>)['unknown_dish'], undefined);
+
+  const anonymous = validateEvaluationPayload({
+    language: 'ar',
+    overallRating: 4,
+    dishRatings: { fattoush: { rating: 4 } },
+  });
+  assert.equal(anonymous.valid, true);
+  assert.equal(anonymous.normalized?.guestName, 'Event Guest');
+  assert.equal(anonymous.normalized?.tableNumber, '');
 });
 
 test('validateEvaluationPayload rejects missing dish ratings or invalid overall rating', () => {

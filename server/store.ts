@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { validateAppsScriptWebhookUrl } from '../src/shared/analytics.ts';
 import type {
   EvaluationSubmission,
   ExternalReviewsSnapshot,
@@ -28,7 +29,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-01',
       guestName: 'Mustafa Al-Talabani',
-      tableNumber: 'VIP-01',
+      tableNumber: '',
       language: 'ar',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -55,7 +56,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-02',
       guestName: 'Nadia Khoury',
-      tableNumber: 'T-04',
+      tableNumber: '',
       language: 'en',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -79,7 +80,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-03',
       guestName: 'Karwan Barzani',
-      tableNumber: 'T-07',
+      tableNumber: '',
       language: 'ar',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -106,7 +107,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-04',
       guestName: 'Elena Rostova',
-      tableNumber: 'VIP-03',
+      tableNumber: '',
       language: 'en',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -133,7 +134,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-05',
       guestName: 'Omar Al-Rawi',
-      tableNumber: 'T-11',
+      tableNumber: '',
       language: 'ar',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -157,7 +158,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-06',
       guestName: 'Rami Mansour',
-      tableNumber: 'T-02',
+      tableNumber: '',
       language: 'en',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -177,7 +178,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-07',
       guestName: 'Dina Sabri',
-      tableNumber: 'T-08',
+      tableNumber: '',
       language: 'ar',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -201,7 +202,7 @@ export function buildDemoEvaluations(): EvaluationSubmission[] {
     {
       id: 'denaro-evt-08',
       guestName: 'Tariq Al-Nuaimi',
-      tableNumber: 'VIP-02',
+      tableNumber: '',
       language: 'en',
       eventNight: 'Denaro Event Night',
       dishRatings: {
@@ -335,7 +336,9 @@ export function maskWebhookUrl(url: string | null): string | null {
 
 export function getActiveWebhookUrl(db: PersistedDatabase): string | null {
   const envUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim();
-  if (envUrl) return envUrl;
+  if (envUrl && !envUrl.startsWith('MY_') && validateAppsScriptWebhookUrl(envUrl).valid) {
+    return envUrl;
+  }
   if (db.googleSheetsWebhookUrl === '') return null;
   return db.googleSheetsWebhookUrl ?? DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL;
 }

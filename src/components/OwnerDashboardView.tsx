@@ -56,10 +56,8 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const uniqueTables = useMemo(() => {
-    const set = new Set(evaluations.map((e) => e.tableNumber).filter(Boolean));
-    return Array.from(set).sort();
-  }, [evaluations]);
+  const displayGuestName = (name: string) =>
+    language === 'ar' && name === 'Event Guest' ? 'ضيف الايفنت' : name;
 
   const filteredEvaluations = useMemo(
     () => filterEvaluations(evaluations, filters),
@@ -424,20 +422,6 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <select
-              aria-label="Filter by table"
-              value={filters.tableFilter}
-              onChange={(e) => setFilters((p) => ({ ...p, tableFilter: e.target.value }))}
-              className="h-10 rounded-lg border border-[#D4CBC0] bg-[#FAF9F6] px-3 text-xs text-[#141210] focus:border-[#B08D57] focus:outline-none"
-            >
-              <option value="all">{copy.owner.allTables}</option>
-              {uniqueTables.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-
             <button
               type="button"
               aria-pressed={filters.onlyWithSuggestions}
@@ -568,8 +552,7 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
 
                         {item.recentNotes[0] && (
                           <p dir="auto" className="mt-2 text-xs text-[#574C3F]">
-                            “{item.recentNotes[0].note}” — {item.recentNotes[0].guestName} (
-                            {item.recentNotes[0].tableNumber})
+                            “{item.recentNotes[0].note}” — {displayGuestName(item.recentNotes[0].guestName)}
                           </p>
                         )}
                       </div>
@@ -676,10 +659,7 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
                   suggestionRows.map((ev) => (
                     <article key={ev.id} className="py-4">
                       <div className="flex items-center justify-between gap-2 text-xs text-[#786B5D]">
-                        <span>
-                          <strong className="text-[#141210]">{ev.guestName}</strong> ·{' '}
-                          {ev.tableNumber}
-                        </span>
+                        <strong className="text-[#141210]">{displayGuestName(ev.guestName)}</strong>
                         <span dir="ltr" className="font-mono-tabular text-[#8C6B3A]">
                           {ev.overallRating}.0 ★
                         </span>
@@ -715,13 +695,15 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-[#8C6B3A]">{item.dishName}</span>
                         <span dir="ltr" className="font-mono-tabular text-[#574C3F]">
-                          {item.rating}.0 ★ · {item.tableNumber}
+                          {item.rating}.0 ★
                         </span>
                       </div>
                       <p dir="auto" className="mt-1.5 text-sm text-[#141210]">
                         {item.note}
                       </p>
-                      <p className="mt-1 text-xs text-[#786B5D]">{item.guestName}</p>
+                      <p className="mt-1 text-xs text-[#786B5D]">
+                        {displayGuestName(item.guestName)}
+                      </p>
                     </article>
                   ))
                 )}
@@ -739,9 +721,6 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
                   <tr className="border-b border-[#E6E0D6] bg-[#FAF9F6] text-[#574C3F]">
                     <th className="px-3 py-3.5 text-start font-semibold whitespace-nowrap">
                       {language === 'ar' ? 'الضيف' : 'Guest'}
-                    </th>
-                    <th className="px-2 py-3.5 text-start font-semibold whitespace-nowrap">
-                      {language === 'ar' ? 'الطاولة' : 'Table'}
                     </th>
                     <th className="px-2 py-3.5 text-end font-semibold whitespace-nowrap">
                       {language === 'ar' ? 'العام' : 'Overall'}
@@ -791,11 +770,8 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
                 <tbody className="divide-y divide-[#F0ECE4]">
                   {filteredEvaluations.map((ev) => (
                     <tr key={ev.id} className="hover:bg-[#FAF9F6]/70">
-                      <td className="max-w-[140px] truncate px-3 py-3 font-medium text-[#141210] whitespace-nowrap">
-                        {ev.guestName}
-                      </td>
-                      <td className="px-2 py-3 font-mono-tabular text-[#574C3F] whitespace-nowrap">
-                        {ev.tableNumber}
+                      <td className="max-w-[160px] truncate px-3 py-3 font-medium text-[#141210] whitespace-nowrap">
+                        {displayGuestName(ev.guestName)}
                       </td>
                       <td className="px-2 py-3 text-end font-mono-tabular font-semibold text-[#8C6B3A] whitespace-nowrap">
                         <span dir="ltr" className="inline-flex items-center gap-1">

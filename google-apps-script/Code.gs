@@ -108,7 +108,7 @@ function buildEvaluationRow_(ev) {
     ev.id || '',
     ev.createdAt || new Date().toISOString(),
     ev.guestName || 'Event Guest',
-    ev.tableNumber || 'VIP',
+    ev.tableNumber || '—',
     (ev.language || 'en').toUpperCase(),
     Number(ev.overallRating || 0),
     Number((ev.aspects && ev.aspects.taste) || 0),
@@ -156,7 +156,7 @@ function upsertEvaluationRow_(ss, ev) {
     sugSheet.appendRow([
       ev.createdAt || new Date().toISOString(),
       ev.guestName || 'Event Guest',
-      ev.tableNumber || 'VIP',
+      ev.tableNumber || '—',
       Number(ev.overallRating || 0),
       ev.suggestion
     ]);
@@ -182,7 +182,7 @@ function rebuildAllSheets_(ss, evaluations) {
       sugRows.push([
         ev.createdAt || '',
         ev.guestName || 'Event Guest',
-        ev.tableNumber || 'VIP',
+        ev.tableNumber || '—',
         Number(ev.overallRating || 0),
         ev.suggestion
       ]);

@@ -85,7 +85,7 @@ export function validateEvaluationPayload(raw: unknown): ValidationResult {
   }
 
   const guestName = sanitizeText(input.guestName, 80) || 'Event Guest';
-  const tableNumber = sanitizeText(input.tableNumber, 24) || 'VIP';
+  const tableNumber = sanitizeText(input.tableNumber, 24);
   const eventNight = sanitizeText(input.eventNight, 80) || 'Denaro Event Night';
   const suggestion = sanitizeText(input.suggestion, 1000);
   const wouldRecommend =

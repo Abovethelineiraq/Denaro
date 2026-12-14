@@ -16,12 +16,9 @@ interface GuestEvaluationViewProps {
   language: Language;
 }
 
-const TABLE_PRESETS = ['VIP-01', 'VIP-02', 'T-01', 'T-04', 'T-07', 'T-10'];
-
 export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ language }) => {
   const copy = getCopy(language);
   const [guestName, setGuestName] = useState('');
-  const [tableNumber, setTableNumber] = useState('');
   const [activeCourse, setActiveCourse] = useState<CourseCategory | 'all'>('all');
   const [dishRatings, setDishRatings] = useState<Partial<Record<DishId, DishRatingEntry>>>({});
   const [openNotes, setOpenNotes] = useState<Partial<Record<DishId, boolean>>>({});
@@ -94,7 +91,6 @@ export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ langua
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           guestName,
-          tableNumber,
           language,
           eventNight: 'Denaro Event Night',
           dishRatings,
@@ -132,7 +128,6 @@ export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ langua
   const handleResetForm = () => {
     setSubmittedEval(null);
     setGuestName('');
-    setTableNumber('');
     setDishRatings({});
     setOpenNotes({});
     setOverallRating(0);
@@ -159,15 +154,13 @@ export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ langua
             {copy.thankYouSubtitle}
           </p>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 border-y border-[#E6E0D6] py-6 sm:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-4 border-y border-[#E6E0D6] py-6 sm:grid-cols-2">
             <div>
               <p className="text-xs text-[#786B5D]">{copy.guestNameLabel}</p>
-              <p className="mt-1 font-medium text-[#141210]">{submittedEval.guestName}</p>
-            </div>
-            <div>
-              <p className="text-xs text-[#786B5D]">{copy.tableLabel}</p>
-              <p className="mt-1 font-mono-tabular text-sm font-medium text-[#141210]">
-                {submittedEval.tableNumber}
+              <p className="mt-1 font-medium text-[#141210]">
+                {language === 'ar' && submittedEval.guestName === 'Event Guest'
+                  ? 'ضيف الايفنت'
+                  : submittedEval.guestName}
               </p>
             </div>
             <div>
@@ -242,7 +235,7 @@ export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ langua
           </div>
         )}
 
-        {/* Guest & Table Details */}
+        {/* Optional Guest Name */}
         <section className="rounded-2xl border border-[#E6E0D6] bg-white p-5 sm:p-7">
           <div className="flex flex-col justify-between gap-2 border-b border-[#E6E0D6] pb-4 sm:flex-row sm:items-end">
             <div>
@@ -254,58 +247,22 @@ export const GuestEvaluationView: React.FC<GuestEvaluationViewProps> = ({ langua
             <p className="text-xs text-[#786B5D]">{copy.heroMeta}</p>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div>
-              <label
-                htmlFor="guest-name"
-                className="block text-sm font-medium text-[#141210]"
-              >
-                {copy.guestNameLabel}
-              </label>
-              <input
-                id="guest-name"
-                type="text"
-                maxLength={80}
-                value={guestName}
-                onChange={(e) => setGuestName(e.target.value)}
-                placeholder={copy.guestNamePlaceholder}
-                className="mt-2 h-11 w-full rounded-lg border border-[#D4CBC0] bg-[#FAF9F6] px-4 text-sm text-[#141210] placeholder:text-[#9C9286] focus:border-[#B08D57] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="table-number"
-                className="block text-sm font-medium text-[#141210]"
-              >
-                {copy.tableLabel}
-              </label>
-              <input
-                id="table-number"
-                type="text"
-                maxLength={24}
-                value={tableNumber}
-                onChange={(e) => setTableNumber(e.target.value)}
-                placeholder={copy.tablePlaceholder}
-                className="mt-2 h-11 w-full rounded-lg border border-[#D4CBC0] bg-[#FAF9F6] px-4 text-sm text-[#141210] placeholder:text-[#9C9286] focus:border-[#B08D57] focus:bg-white focus:outline-none"
-              />
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {TABLE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setTableNumber(preset)}
-                    className={`rounded-md border px-2.5 py-1 font-mono-tabular text-xs transition-colors min-h-[32px] whitespace-nowrap shrink-0 ${
-                      tableNumber === preset
-                        ? 'border-[#141210] bg-[#141210] text-[#FAF9F6]'
-                        : 'border-[#E6E0D6] bg-[#FAF9F6] text-[#574C3F] hover:border-[#B08D57]'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <div className="mt-5 max-w-md">
+            <label
+              htmlFor="guest-name"
+              className="block text-sm font-medium text-[#141210]"
+            >
+              {copy.guestNameLabel}
+            </label>
+            <input
+              id="guest-name"
+              type="text"
+              maxLength={80}
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              placeholder={copy.guestNamePlaceholder}
+              className="mt-2 h-11 w-full rounded-lg border border-[#D4CBC0] bg-[#FAF9F6] px-4 text-sm text-[#141210] placeholder:text-[#9C9286] focus:border-[#B08D57] focus:bg-white focus:outline-none"
+            />
           </div>
         </section>
 
