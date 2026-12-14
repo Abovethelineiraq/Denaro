@@ -32,6 +32,10 @@ import {
 
 const PORT = Number(process.env.PORT || 3000);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+// Default owner credential for the initial deployment. Keep only the scrypt hash
+// in source; an environment value or a user-changed database password takes precedence.
+const DEFAULT_OWNER_PASSWORD_HASH =
+  'denaro-default-owner-v1:047316feb8b3817e148915889880452eb105a9f83957fb92b3f080607b6e4254e2abec2d3bc6662a4030cb6ab1120776a8608c7973a7c09ec4a775f39a87544f';
 
 function getEnvOwnerPassword(): string | undefined {
   const raw = process.env.OWNER_DASHBOARD_PASSWORD?.trim();
@@ -254,7 +258,7 @@ async function createApp() {
     const db = await readDb();
     const envPassword = getEnvOwnerPassword();
     const configuredViaEnv = Boolean(envPassword);
-    const hasPassword = configuredViaEnv || Boolean(db.ownerPasswordHash);
+    const hasPassword = true;
     const authenticated = verifyOwnerToken(extractBearerToken(req));
 
     res.json({
@@ -272,9 +276,9 @@ async function createApp() {
       return;
     }
 
-    if (getEnvOwnerPassword()) {
+    if (getEnvOwnerPassword() || (await readDb()).ownerPasswordHash) {
       res.status(409).json({
-        error: 'Owner password is already configured via server environment.',
+        error: 'Owner password is already configured.',
       });
       return;
     }
@@ -312,8 +316,7 @@ async function createApp() {
     } else if (db.ownerPasswordHash) {
       valid = verifyScryptHash(password, db.ownerPasswordHash);
     } else {
-      res.status(409).json({ error: 'Owner password is not set yet. Claim it first.' });
-      return;
+      valid = verifyScryptHash(password, DEFAULT_OWNER_PASSWORD_HASH);
     }
 
     if (!valid) {
@@ -343,7 +346,8 @@ async function createApp() {
     }
 
     const result = await mutateDb((db) => {
-      if (!db.ownerPasswordHash || !verifyScryptHash(currentPassword, db.ownerPasswordHash)) {
+      const currentHash = db.ownerPasswordHash || DEFAULT_OWNER_PASSWORD_HASH;
+      if (!verifyScryptHash(currentPassword, currentHash)) {
         return false;
       }
       db.ownerPasswordHash = hashPassword(newPassword);

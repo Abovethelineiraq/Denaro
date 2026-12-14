@@ -11,6 +11,9 @@ export const DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL =
   'https://script.google.com/macros/s/AKfycbw8fknZ76H8WU6exIdsOEn0O2SEc73nlAHPkYlQHZMcZwmh3ufYLgl0jGLXqJ3sTeB88g/exec';
 
 const STORAGE_KEY = 'denaro_static_state_v1';
+// SHA-256 of `denaro-static:Axp2027@`; changed browser-local passwords override it.
+const DEFAULT_OWNER_PASSWORD_HASH =
+  '05143d4301c5ccaca34b685f9cc06588dfc439cb804ff9166969cfead2c0087e';
 
 interface StaticState {
   ownerPassHashHex: string | null;
@@ -167,7 +170,7 @@ async function sha256Hex(input: string): Promise<string> {
 export function getStaticOwnerStatus(token: string | null): OwnerStatusResponse {
   const state = loadStaticState();
   return {
-    hasPassword: Boolean(state.ownerPassHashHex),
+    hasPassword: true,
     configuredViaEnv: false,
     authenticated: Boolean(token && token.startsWith('static-owner-')),
     sheetSync: getStaticSheetSyncInfo(),
@@ -194,11 +197,9 @@ export async function loginStaticOwnerPassword(
   password: string,
 ): Promise<{ token?: string; error?: string }> {
   const state = loadStaticState();
-  if (!state.ownerPassHashHex) {
-    return { error: 'Owner password is not set yet.' };
-  }
   const hash = await sha256Hex(password);
-  if (hash !== state.ownerPassHashHex) {
+  const expectedHash = state.ownerPassHashHex || DEFAULT_OWNER_PASSWORD_HASH;
+  if (hash !== expectedHash) {
     return { error: 'Incorrect owner password.' };
   }
   return { token: `static-owner-${Date.now()}` };
@@ -210,7 +211,8 @@ export async function changeStaticOwnerPassword(
 ): Promise<{ ok: boolean; error?: string }> {
   const state = loadStaticState();
   const currentHash = await sha256Hex(currentPassword);
-  if (!state.ownerPassHashHex || currentHash !== state.ownerPassHashHex) {
+  const expectedHash = state.ownerPassHashHex || DEFAULT_OWNER_PASSWORD_HASH;
+  if (currentHash !== expectedHash) {
     return { ok: false, error: 'Current password is incorrect.' };
   }
   const trimmed = newPassword.trim();
